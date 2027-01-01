@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UNTIS — Sport Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            unitBg: '#0E0E10',
+            unitCard: '#18181C',
+            unitCardHover: '#1F1F25',
+            unitBorder: '#2A2A32',
+            focusSpeed: '#FF5722',
+            focusTech: '#00D4FF',
+            focusEndurance: '#00E676',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Grundlegendes Styling für Darkmode & App-Gefühl */
+    body {
+      background-color: #09090B;
+      color: #F4F4F5;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Dezente Scrollbar für die App-Shell */
+    .app-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .app-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .app-scroll::-webkit-scrollbar-thumb {
+      background: #2A2A32;
+      border-radius: 9999px;
+    }
+
+    /* Sanfte Übergänge */
+    .fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    .slide-up {
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Number-Input Spinner ausblenden für sauberen Look */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center sm:py-6 sm:px-4">
+
+  <!-- App-Shell (auf Desktop im Smartphone-Format, auf Mobilgeräten Fullscreen) -->
+  <div id="appShell" class="relative w-full sm:max-w-[430px] h-[100dvh] sm:h-[860px] sm:max-h-[92vh] bg-unitBg sm:rounded-[2.5rem] sm:border sm:border-unitBorder shadow-2xl flex flex-col overflow-hidden">
+
+    <!-- Status-Gradient oben für Tiefe -->
+    <div class="pointer-events-none absolute top-0 inset-x-0 h-24 bg-gradient-to-b from-white/[0.03] to-transparent z-0"></div>
+
+    <!-- HAUPT-HEADER (dynamisch per JS aktualisiert) -->
+    <header id="appHeader" class="relative z-10 px-5 pt-5 pb-3 flex items-center justify-between border-b border-unitBorder/60 bg-unitBg/90 backdrop-blur-md shrink-0">
+      <!-- Inhalt wird von renderHeader() gerendert -->
+    </header>
+
+    <!-- SCROLLBARER INHALTSBEREICH -->
+    <main id="appMain" class="relative z-10 flex-1 overflow-y-auto app-scroll px-5 py-4 pb-24">
+      <!-- Dynamische Screens: Dashboard, Ordner, Statistik -->
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="relative z-20 shrink-0 border-t border-unitBorder bg-unitBg/95 backdrop-blur-md px-6 py-2.5 pb-4 sm:pb-3 flex items-center justify-around">
+      <button id="navDashboardBtn" onclick="navigate('dashboard')" class="flex flex-col items-center gap-1 px-5 py-1.5 rounded-xl transition-colors text-white">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+        <span class="text-[11px] font-medium tracking-wide">Ordner</span>
+      </button>
+
+      <!-- Schneller Plus-Button in der Mitte (optional als sekundärer Trigger) -->
+      <button onclick="openAddModal(state.currentSport || 'joggen')" aria-label="Neues Training" class="w-11 h-11 rounded-2xl bg-white text-unitBg flex items-center justify-center shadow-lg shadow-white/10 active:scale-95 transition-transform">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+
+      <button id="navStatsBtn" onclick="navigate('stats')" class="flex flex-col items-center gap-1 px-5 py-1.5 rounded-xl transition-colors text-zinc-500 hover:text-zinc-300">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span class="text-[11px] font-medium tracking-wide">Statistik</span>
+      </button>
+    </nav>
+
+    <!-- MODAL: NEUER EINTRAG -->
+    <div id="addModalOverlay" class="hidden absolute inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end">
+      <div id="addModalContent" class="w-full max-h-[92%] bg-unitCard border-t border-unitBorder rounded-t-[2rem] flex flex-col overflow-hidden slide-up">
+        <!-- Modal Header -->
+        <div class="px-5 pt-4 pb-3 border-b border-unitBorder flex items-center justify-between shrink-0">
+          <div>
+            <p class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Neue Session</p>
+            <h2 class="text-lg font-bold text-white">Training erfassen</h2>
+          </div>
+          <button onclick="closeAddModal()" class="w-9 h-9 rounded-xl bg-unitBg border border-unitBorder flex items-center justify-center text-zinc-400 hover:text-white active:scale-95 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Formular -->
+        <form id="sessionForm" onsubmit="handleSaveSession(event)" class="flex-1 overflow-y-auto app-scroll px-5 py-4 space-y-5">
+          <!-- Sportart-Auswahl -->
+          <div>
+            <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">Sportart</label>
+            <div id="sportSelector" class="grid grid-cols-2 gap-2">
+              <!-- Per JS befüllt -->
+            </div>
+          </div>
+
+          <!-- Fokus-Auswahl -->
+          <div>
+            <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">Trainings-Fokus</label>
+            <div id="focusSelector" class="grid grid-cols-3 gap-2">
+              <!-- Per JS befüllt -->
+            </div>
+          </div>
+
+          <!-- Dynamische Eingabefelder je nach Sportart -->
+          <div id="dynamicFields" class="space-y-3 bg-unitBg/70 border border-unitBorder rounded-2xl p-4">
+            <!-- Per JS befüllt -->
+          </div>
+
+          <!-- Notizfeld -->
+          <div>
+            <label for="noteInput" class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">Technik / Gefühl (optional)</label>
+            <textarea id="noteInput" rows="2" placeholder="z.B. Atmung ruhig halten, letzter Satz sauber..." class="w-full bg-unitBg border border-unitBorder rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-400 resize-none transition"></textarea>
+          </div>
+
+          <!-- Fehlermeldung (ohne alert) -->
+          <p id="formError" class="hidden text-xs text-red-400 font-medium bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2"></p>
+
+          <!-- Speichern Button -->
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-white text-unitBg font-bold text-sm tracking-wide hover:bg-zinc-200 active:scale-[0.98] transition shadow-lg">
+            Session speichern
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: DATEI IMPORTIEREN (GPX / TCX / CSV) -->
+    <div id="importModalOverlay" class="hidden absolute inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end">
+      <div id="importModalContent" class="w-full max-h-[92%] bg-unitCard border-t border-unitBorder rounded-t-[2rem] flex flex-col overflow-hidden slide-up">
+        <!-- Modal Header -->
+        <div class="px-5 pt-4 pb-3 border-b border-unitBorder flex items-center justify-between shrink-0">
+          <div>
+            <p class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Fitnessuhr-Sync</p>
+            <h2 class="text-lg font-bold text-white">Datei importieren</h2>
+          </div>
+          <button onclick="closeImportModal()" class="w-9 h-9 rounded-xl bg-unitBg border border-unitBorder flex items-center justify-center text-zinc-400 hover:text-white active:scale-95 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Import Inhalt -->
+        <div class="flex-1 overflow-y-auto app-scroll px-5 py-4 space-y-4">
+          <!-- Schritt 1: Upload-Bereich -->
+          <div id="importDropZone" class="space-y-3">
+            <label for="watchFileInput" class="block cursor-pointer rounded-2xl border-2 border-dashed border-unitBorder hover:border-zinc-500 bg-unitBg/60 p-6 text-center transition">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-unitCard border border-unitBorder flex items-center justify-center text-zinc-200 mb-3">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+              </div>
+              <p class="text-sm font-semibold text-white">GPX-, TCX- oder CSV-Datei wählen</p>
+              <p class="text-xs text-zinc-400 mt-1">Export aus Garmin, Apple Watch, Strava oder Samsung Health</p>
+              <input id="watchFileInput" type="file" accept=".gpx,.tcx,.csv,application/gpx+xml,application/xml,text/csv" class="hidden" onchange="handleImportFileChange(event)" />
+            </label>
+
+            <button type="button" onclick="simulateDemoImport()" class="w-full py-2.5 rounded-xl bg-unitBg border border-unitBorder hover:border-zinc-500 text-xs font-mono font-semibold text-zinc-200 hover:text-white flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4 text-[#00D4FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <span>Demo-Datei testen (GPX-Lauf simulieren)</span>
+            </button>
+          </div>
+
+          <!-- Fehleranzeige für Import -->
+          <p id="importError" class="hidden text-xs text-red-400 font-medium bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2"></p>
+
+          <!-- Schritt 2: Vorschau & Bestätigung -->
+          <form id="importConfirmForm" onsubmit="handleConfirmImport(event)" class="hidden space-y-4">
+            <div class="rounded-2xl bg-unitBg/80 border border-unitBorder p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Ausgelesene Daten</span>
+                <span id="importSourceBadge" class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-zinc-800 text-[#00D4FF] border border-[#00D4FF]/30">GPX</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Sportart</label>
+                  <select id="impSport" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-zinc-400">
+                    <option value="joggen">Joggen</option>
+                    <option value="radfahren">Radfahren</option>
+                    <option value="schwimmen">Schwimmen</option>
+                    <option value="kraft">Krafttraining</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Datum</label>
+                  <input id="impDate" type="date" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2 font-mono text-xs text-white focus:outline-none focus:border-zinc-400" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label id="impDistLabel" class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Distanz (km)</label>
+                  <input id="impDistance" type="number" step="0.01" min="0" oninput="updateImportPacePreview()" class="w-full bg-unitCard border border-unitBorder rounded-xl px-2.5 py-2 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Min</label>
+                  <input id="impMin" type="number" min="0" oninput="updateImportPacePreview()" class="w-full bg-unitCard border border-unitBorder rounded-xl px-2.5 py-2 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Sek</label>
+                  <input id="impSec" type="number" min="0" max="59" oninput="updateImportPacePreview()" class="w-full bg-unitCard border border-unitBorder rounded-xl px-2.5 py-2 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-unitBorder/60">
+                <span class="text-[11px] font-mono text-zinc-400">Berechnete Pace</span>
+                <span id="impPacePreview" class="font-mono font-bold text-sm text-white tabular-nums">—</span>
+              </div>
+            </div>
+
+            <!-- Fokus wählen -->
+            <div>
+              <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">Fokus zuweisen</label>
+              <div id="importFocusSelector" class="grid grid-cols-3 gap-2"></div>
+            </div>
+
+            <!-- Notiz -->
+            <div>
+              <label for="impNote" class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">Technik / Gefühl (optional)</label>
+              <textarea id="impNote" rows="2" placeholder="z.B. Aus der Uhr importiert – gute Atmung am Berg..." class="w-full bg-unitBg border border-unitBorder rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-400 resize-none transition"></textarea>
+            </div>
+
+            <div class="flex gap-2">
+              <button type="button" onclick="resetImportModal()" class="px-4 py-3.5 rounded-2xl bg-unitBg border border-unitBorder text-xs font-semibold text-zinc-300 hover:text-white transition">
+                Neu wählen
+              </button>
+              <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-white text-unitBg font-bold text-sm tracking-wide hover:bg-zinc-200 active:scale-[0.98] transition shadow-lg">
+                In UNTIS speichern
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: NEUE ÜBUNG (PLAN / TO-DO) -->
+    <div id="exerciseModalOverlay" class="hidden absolute inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end">
+      <div id="exerciseModalContent" class="w-full max-h-[92%] bg-unitCard border-t border-unitBorder rounded-t-[2rem] flex flex-col overflow-hidden slide-up">
+        <!-- Modal Header -->
+        <div class="px-5 pt-4 pb-3 border-b border-unitBorder flex items-center justify-between shrink-0">
+          <div>
+            <p class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Trainingsplan</p>
+            <h2 class="text-lg font-bold text-white">Übung hinzufügen</h2>
+          </div>
+          <button onclick="closeExerciseModal()" class="w-9 h-9 rounded-xl bg-unitBg border border-unitBorder flex items-center justify-center text-zinc-400 hover:text-white active:scale-95 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Formular für neue Übung -->
+        <form id="exerciseForm" onsubmit="handleSaveExercise(event)" class="flex-1 overflow-y-auto app-scroll px-5 py-4 space-y-5">
+          <div>
+            <label for="exNameInput" class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">Name der Übung *</label>
+            <input id="exNameInput" type="text" placeholder="z.B. Kniebeugen oder 5x100m Kraul Technik" class="w-full bg-unitBg border border-unitBorder rounded-xl px-3.5 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-400 transition" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">Trainings-Fokus</label>
+            <div id="exFocusSelector" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <div>
+            <label for="exTargetInput" class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">Ziel / Notiz (optional)</label>
+            <input id="exTargetInput" type="text" placeholder="z.B. 3x12 · 40 kg oder Atmung ruhig halten" class="w-full bg-unitBg border border-unitBorder rounded-xl px-3.5 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-400 transition" />
+          </div>
+
+          <p id="exFormError" class="hidden text-xs text-red-400 font-medium bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2"></p>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-white text-unitBg font-bold text-sm tracking-wide hover:bg-zinc-200 active:scale-[0.98] transition shadow-lg">
+            Übung speichern
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- TOAST BENACHRICHTIGUNG -->
+    <div id="toast" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-900 border border-unitBorder text-xs font-medium text-white shadow-xl whitespace-nowrap">
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURATION & KONSTANTEN
+    // =========================================================================
+    const STORAGE_KEY = 'untis_sport_tracker_sessions_v1';
+    const EXERCISES_STORAGE_KEY = 'untis_sport_tracker_exercises_v1';
+
+    const SPORTS = {
+      joggen: {
+        id: 'joggen',
+        name: 'Joggen',
+        subtitle: 'Lauftraining',
+        badge: null,
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"></circle><path d="M7 21l3-6 2-2 4 4"></path><path d="M12 13l-2-5 4-2 3 4"></path><path d="M6 12l4-1"></path></svg>`
+      },
+      schwimmen: {
+        id: 'schwimmen',
+        name: 'Schwimmen',
+        subtitle: 'Bahnen & Technik',
+        badge: null,
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0"></path><path d="M2 20c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0"></path><circle cx="17" cy="7" r="2"></circle><path d="M6 12l4-4 4 2 2 2"></path></svg>`
+      },
+      kraft: {
+        id: 'kraft',
+        name: 'Krafttraining',
+        subtitle: 'Sätze & Gewichte',
+        badge: null,
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11"></path><path d="M17.5 6.5v11"></path><path d="M3 9.5v5"></path><path d="M21 9.5v5"></path><path d="M6.5 12h11"></path></svg>`
+      },
+      radfahren: {
+        id: 'radfahren',
+        name: 'Radfahren',
+        subtitle: 'Tour & Tempo',
+        badge: 'Sommer-Ordner',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"></circle><circle cx="18.5" cy="17.5" r="3.5"></circle><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"></path></svg>`
+      }
+    };
+
+    const FOCUS_META = {
+      schnelligkeit: {
+        id: 'schnelligkeit',
+        label: 'Schnelligkeit',
+        color: '#FF5722',
+        bgClass: 'bg-[#FF5722]/15',
+        textClass: 'text-[#FF5722]',
+        borderClass: 'border-[#FF5722]/40',
+        barClass: 'bg-[#FF5722]',
+      },
+      technik: {
+        id: 'technik',
+        label: 'Technik',
+        color: '#00D4FF',
+        bgClass: 'bg-[#00D4FF]/15',
+        textClass: 'text-[#00D4FF]',
+        borderClass: 'border-[#00D4FF]/40',
+        barClass: 'bg-[#00D4FF]',
+      },
+      ausdauer: {
+        id: 'ausdauer',
+        label: 'Ausdauer',
+        color: '#00E676',
+        bgClass: 'bg-[#00E676]/15',
+        textClass: 'text-[#00E676]',
+        borderClass: 'border-[#00E676]/40',
+        barClass: 'bg-[#00E676]',
+      }
+    };
+
+    // Sinnvolle deutsche Beispieldaten für den ersten Start
+    const SAMPLE_SESSIONS = [
+      {
+        id: 'sample-1',
+        sport: 'joggen',
+        focus: 'ausdauer',
+        date: '2026-12-31T10:15:00',
+        distanceKm: 5.2,
+        durationMin: 30,
+        durationSec: 40,
+        note: 'Ruhiger Dauerlauf zum Jahresabschluss, Puls blieb stabil.'
+      },
+      {
+        id: 'sample-2',
+        sport: 'joggen',
+        focus: 'schnelligkeit',
+        date: '2026-12-28T17:30:00',
+        distanceKm: 3.0,
+        durationMin: 14,
+        durationSec: 30,
+        note: 'Zügige Tempolauf-Einheit. Letzter Kilometer Vollgas!'
+      },
+      {
+        id: 'sample-3',
+        sport: 'schwimmen',
+        focus: 'technik',
+        date: '2026-12-30T19:00:00',
+        distanceM: 600,
+        durationMin: 18,
+        durationSec: 20,
+        style: 'Kraul',
+        note: 'Atmung nach links ruhiger halten und länger gleiten.'
+      },
+      {
+        id: 'sample-4',
+        sport: 'schwimmen',
+        focus: 'ausdauer',
+        date: '2026-12-26T11:00:00',
+        distanceM: 1000,
+        durationMin: 31,
+        durationSec: 15,
+        style: 'Brust',
+        note: 'Gleichmäßiges Tempo ohne lange Pausen am Beckenrand.'
+      },
+      {
+        id: 'sample-5',
+        sport: 'kraft',
+        focus: 'technik',
+        date: '2026-12-29T18:10:00',
+        exercise: 'Kniebeugen',
+        sets: 4,
+        reps: 10,
+        weightKg: 40,
+        timeSec: 0,
+        note: 'Saubere Tiefe, Knie bleiben stabil über den Fußspitzen.'
+      },
+      {
+        id: 'sample-6',
+        sport: 'kraft',
+        focus: 'schnelligkeit',
+        date: '2026-12-27T16:45:00',
+        exercise: 'Planks',
+        sets: 3,
+        reps: 1,
+        weightKg: 0,
+        timeSec: 60,
+        note: 'Explosiver Übergang zwischen den Sätzen, Core fest.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE & PERSISTENCE (LOCALSTORAGE)
+    // =========================================================================
+    function loadSessions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...SAMPLE_SESSIONS];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [...SAMPLE_SESSIONS];
+      } catch (e) {
+        return [...SAMPLE_SESSIONS];
+      }
+    }
+
+    function saveSessions() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.sessions));
+      } catch (e) {
+        // Ignorieren, falls Storage nicht verfügbar ist
+      }
+    }
+
+    function loadExercises() {
+      try {
+        const raw = localStorage.getItem(EXERCISES_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveExercises() {
+      try {
+        localStorage.setItem(EXERCISES_STORAGE_KEY, JSON.stringify(state.exercises));
+      } catch (e) {
+        // Ignorieren, falls Storage nicht verfügbar ist
+      }
+    }
+
+    const state = {
+      view: 'dashboard', // 'dashboard' | 'folder' | 'stats'
+      currentSport: null,
+      activeFilter: 'alle', // 'alle' | 'schnelligkeit' | 'technik' | 'ausdauer'
+      folderTab: 'log', // 'log' | 'exercises'
+      modalSport: 'joggen',
+      modalFocus: 'ausdauer',
+      importFocus: 'ausdauer',
+      exModalFocus: 'technik',
+      sessions: loadSessions(),
+      exercises: loadExercises(),
+    };
+
+    // =========================================================================
+    // 3. HILFSFUNKTIONEN
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatShortDate(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+    }
+
+    function formatDuration(min, sec) {
+      const m = parseInt(min || '0', 10);
+      const s = String(parseInt(sec || '0', 10)).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function calculatePace(distanceKm, min, sec) {
+      const dist = parseFloat(distanceKm);
+      const totalSec = (parseInt(min || '0', 10) * 60) + parseInt(sec || '0', 10);
+      if (!dist || dist <= 0 || !totalSec || totalSec <= 0) return '—';
+      const paceSec = Math.round(totalSec / dist);
+      const pMin = Math.floor(paceSec / 60);
+      const pSec = String(paceSec % 60).padStart(2, '0');
+      return `${pMin}:${pSec} /km`;
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION & HAUPT-RENDERER
+    // =========================================================================
+    function navigate(view, sportId = null) {
+      state.view = view;
+      if (view === 'folder' && sportId) {
+        state.currentSport = sportId;
+        state.activeFilter = 'alle';
+        state.folderTab = 'log';
+      } else if (view !== 'folder') {
+        state.currentSport = null;
+      }
+      render();
+    }
+
+    function setFilter(filterKey) {
+      state.activeFilter = filterKey;
+      renderMain();
+    }
+
+    function setFolderTab(tab) {
+      state.folderTab = tab;
+      renderMain();
+    }
+
+    function deleteSession(id) {
+      state.sessions = state.sessions.filter(s => s.id !== id);
+      saveSessions();
+      renderMain();
+      showToast('Session gelöscht');
+    }
+
+    function render() {
+      renderHeader();
+      renderMain();
+      renderNav();
+    }
+
+    function renderHeader() {
+      const header = document.getElementById('appHeader');
+      if (!header) return;
+
+      if (state.view === 'dashboard') {
+        const today = new Date().toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: 'short' });
+        header.innerHTML = `
+          <div>
+            <p class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">${today}</p>
+            <h1 class="text-xl font-extrabold tracking-tight text-white">UNTIS</h1>
+          </div>
+          <button onclick="openImportModal('joggen')" class="px-3 py-2 rounded-xl bg-unitCard border border-unitBorder hover:border-zinc-500 text-xs font-mono font-semibold text-zinc-200 hover:text-white flex items-center gap-1.5 active:scale-95 transition">
+            <svg class="w-4 h-4 text-[#00D4FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>Import</span>
+          </button>
+        `;
+      } else if (state.view === 'folder' && state.currentSport) {
+        const sport = SPORTS[state.currentSport];
+        header.innerHTML = `
+          <div class="flex items-center gap-3">
+            <button onclick="navigate('dashboard')" aria-label="Zurück" class="w-9 h-9 rounded-xl bg-unitCard border border-unitBorder flex items-center justify-center text-zinc-300 hover:text-white active:scale-95 transition">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <div>
+              <p class="text-[10px] font-mono uppercase tracking-widest text-zinc-400">Ordner</p>
+              <h1 class="text-lg font-bold text-white leading-tight">${sport.name}</h1>
+            </div>
+          </div>
+          <button onclick="openImportModal('${sport.id}')" class="px-3 py-2 rounded-xl bg-unitCard border border-unitBorder hover:border-zinc-500 text-xs font-mono font-semibold text-zinc-200 hover:text-white flex items-center gap-1.5 active:scale-95 transition">
+            <svg class="w-4 h-4 text-[#00D4FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>Import</span>
+          </button>
+        `;
+      } else if (state.view === 'stats') {
+        header.innerHTML = `
+          <div>
+            <p class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Übersicht</p>
+            <h1 class="text-xl font-extrabold tracking-tight text-white">Statistik</h1>
+          </div>
+        `;
+      }
+    }
+
+    function renderMain() {
+      const main = document.getElementById('appMain');
+      if (!main) return;
+      if (state.view === 'dashboard') {
+        main.innerHTML = buildDashboardHtml();
+      } else if (state.view === 'folder' && state.currentSport) {
+        main.innerHTML = buildFolderHtml(state.currentSport);
+      } else if (state.view === 'stats') {
+        main.innerHTML = buildStatsHtml();
+      }
+    }
+
+    function renderNav() {
+      const dashBtn = document.getElementById('navDashboardBtn');
+      const statsBtn = document.getElementById('navStatsBtn');
+      if (!dashBtn || !statsBtn) return;
+
+      const isStats = state.view === 'stats';
+      dashBtn.className = `flex flex-col items-center gap-1 px-5 py-1.5 rounded-xl transition-colors ${!isStats ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'}`;
+      statsBtn.className = `flex flex-col items-center gap-1 px-5 py-1.5 rounded-xl transition-colors ${isStats ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'}`;
+    }
+
+    // =========================================================================
+    // 5. SCREEN 1: DASHBOARD (2x2 ORDNER-ÜBERSICHT)
+    // =========================================================================
+    function buildDashboardHtml() {
+      const folderCards = Object.values(SPORTS).map(sport => {
+        const sportSessions = state.sessions
+          .filter(s => s.sport === sport.id)
+          .sort((a, b) => new Date(b.date) - new Date(a.date));
+        const openExCount = state.exercises.filter(e => e.sport === sport.id && !e.done).length;
+        const latest = sportSessions[0];
+        const isMuted = sport.badge && sportSessions.length === 0;
+
+        return `
+          <button onclick="navigate('folder', '${sport.id}')" class="text-left p-4 rounded-2xl bg-unitCard border border-unitBorder hover:border-zinc-500 hover:bg-unitCardHover active:scale-[0.98] transition-all flex flex-col justify-between min-h-[144px] ${isMuted ? 'opacity-70' : ''}">
+            <div class="flex items-start justify-between w-full">
+              <div class="w-10 h-10 rounded-xl bg-unitBg border border-unitBorder flex items-center justify-center text-white">
+                ${sport.icon}
+              </div>
+              ${sport.badge
+                ? `<span class="text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-unitBg text-zinc-400 border border-unitBorder">${sport.badge}</span>`
+                : `<span class="font-mono text-xs font-bold text-zinc-400 tabular-nums">${sportSessions.length}</span>`
+              }
+            </div>
+
+            <div class="mt-4">
+              <h3 class="text-sm font-bold text-white leading-tight">${sport.name}</h3>
+              <p class="text-[11px] font-mono text-zinc-400 mt-1 truncate">
+                ${latest ? `Zuletzt: ${formatShortDate(latest.date)}` : sport.subtitle}
+              </p>
+              ${openExCount > 0 ? `<p class="text-[10px] font-mono text-[#00D4FF] mt-1">${openExCount} Übung${openExCount > 1 ? 'en' : ''} offen</p>` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const recentSessions = [...state.sessions]
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .slice(0, 3);
+
+      const recentHtml = recentSessions.length
+        ? recentSessions.map(s => buildSessionCardHtml(s, true)).join('')
+        : `<p class="text-xs text-zinc-500 text-center py-6 bg-unitCard border border-dashed border-unitBorder rounded-2xl">Noch keine Sessions gespeichert.</p>`;
+
+      return `
+        <div class="space-y-6 fade-in">
+          <section>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Sport-Ordner</h2>
+              <span class="text-[11px] font-mono text-zinc-500 tabular-nums">${state.sessions.length} Sessions</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              ${folderCards}
+            </div>
+          </section>
+
+          <section>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Zuletzt trainiert</h2>
+            </div>
+            <div class="space-y-2.5">
+              ${recentHtml}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. SCREEN 2: SPORTART-ORDNER, TABS & FILTER
+    // =========================================================================
+    function buildFolderHtml(sportId) {
+      const exCount = state.exercises.filter(e => e.sport === sportId && !e.done).length;
+      const isLog = state.folderTab === 'log';
+
+      const segmentedTabs = `
+        <div class="grid grid-cols-2 p-1 rounded-2xl bg-unitCard border border-unitBorder">
+          <button onclick="setFolderTab('log')" class="py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${isLog ? 'bg-white text-unitBg shadow' : 'text-zinc-400 hover:text-zinc-200'}">
+            Log
+          </button>
+          <button onclick="setFolderTab('exercises')" class="py-2 rounded-xl text-xs font-bold tracking-wide transition-all flex items-center justify-center gap-1.5 ${!isLog ? 'bg-white text-unitBg shadow' : 'text-zinc-400 hover:text-zinc-200'}">
+            <span>Übungen</span>
+            ${exCount > 0 ? `<span class="font-mono text-[10px] px-1.5 py-0.5 rounded-md tabular-nums ${!isLog ? 'bg-unitBg text-white' : 'bg-unitBg text-zinc-300 border border-unitBorder'}">${exCount}</span>` : ''}
+          </button>
+        </div>
+      `;
+
+      if (!isLog) {
+        const sportExercises = state.exercises.filter(e => e.sport === sportId);
+        // Unerledigte Übungen zuerst anzeigen
+        const sortedEx = [...sportExercises].sort((a, b) => Number(a.done) - Number(b.done));
+
+        const exCardsHtml = sortedEx.length
+          ? sortedEx.map(ex => buildExerciseCardHtml(ex)).join('')
+          : `
+            <div class="p-8 text-center rounded-2xl bg-unitCard border border-dashed border-unitBorder mt-2">
+              <p class="text-sm text-zinc-400 font-medium">Noch keine Übungen eingetragen.</p>
+              <p class="text-xs text-zinc-500 mt-1">Lege dir deinen eigenen Plan für ${SPORTS[sportId].name} an.</p>
+            </div>
+          `;
+
+        return `
+          <div class="space-y-4 fade-in">
+            ${segmentedTabs}
+
+            <button onclick="openExerciseModal()" class="w-full py-3 rounded-2xl bg-unitCard border border-dashed border-zinc-500 hover:border-white hover:bg-unitCardHover text-white font-semibold text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>+ Übung hinzufügen</span>
+            </button>
+
+            <div class="space-y-2.5">
+              ${exCardsHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      const filters = [
+        { key: 'alle', label: 'Alle' },
+        { key: 'schnelligkeit', label: 'Schnelligkeit' },
+        { key: 'technik', label: 'Technik' },
+        { key: 'ausdauer', label: 'Ausdauer' },
+      ];
+
+      const filterPills = filters.map(f => {
+        const isActive = state.activeFilter === f.key;
+        let activeStyle = 'bg-white text-unitBg border-white';
+        if (isActive && f.key !== 'alle') {
+          const meta = FOCUS_META[f.key];
+          activeStyle = `${meta.bgClass} ${meta.textClass} ${meta.borderClass}`;
+        }
+        return `
+          <button onclick="setFilter('${f.key}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all ${isActive ? activeStyle : 'bg-unitCard text-zinc-400 border-unitBorder hover:text-zinc-200'}">
+            ${f.label}
+          </button>
+        `;
+      }).join('');
+
+      const filtered = state.sessions
+        .filter(s => s.sport === sportId)
+        .filter(s => state.activeFilter === 'alle' || s.focus === state.activeFilter)
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      const cardsHtml = filtered.length
+        ? filtered.map(s => buildSessionCardHtml(s, false)).join('')
+        : `
+          <div class="p-8 text-center rounded-2xl bg-unitCard border border-dashed border-unitBorder mt-4">
+            <p class="text-sm text-zinc-400 font-medium">Keine Einträge für diesen Filter.</p>
+            <button onclick="openAddModal('${sportId}')" class="mt-3 px-4 py-2 rounded-xl bg-white text-unitBg text-xs font-bold active:scale-95 transition">
+              Ersten Eintrag anlegen
+            </button>
+          </div>
+        `;
+
+      return `
+        <div class="space-y-4 fade-in">
+          ${segmentedTabs}
+
+          <!-- Filter-Pills -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            ${filterPills}
+          </div>
+
+          <!-- Session-Liste -->
+          <div class="space-y-3">
+            ${cardsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildExerciseCardHtml(ex) {
+      const focus = FOCUS_META[ex.focus] || FOCUS_META.ausdauer;
+      return `
+        <article class="relative rounded-2xl bg-unitCard border border-unitBorder overflow-hidden p-3.5 pl-4 transition-opacity ${ex.done ? 'opacity-55' : ''}">
+          <!-- Farbige Fokus-Seitenlinie -->
+          <div class="absolute left-0 top-0 bottom-0 w-1" style="background-color: ${focus.color};"></div>
+
+          <div class="flex items-start gap-3">
+            <!-- Checkbox -->
+            <button onclick="toggleExercise('${ex.id}')" aria-label="Als erledigt markieren" class="mt-0.5 w-5 h-5 shrink-0 rounded-md border flex items-center justify-center transition ${ex.done ? 'bg-white border-white text-unitBg' : 'bg-unitBg border-zinc-500 hover:border-white text-transparent'}">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </button>
+
+            <!-- Inhalt -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-sm font-bold text-white truncate ${ex.done ? 'line-through text-zinc-400' : ''}">${escapeHtml(ex.title)}</h4>
+                <button onclick="deleteExercise('${ex.id}')" aria-label="Übung löschen" class="p-1 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap mt-1">
+                <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md border ${focus.bgClass} ${focus.textClass} ${focus.borderClass}">
+                  ${focus.label}
+                </span>
+                ${ex.target ? `<span class="text-[11px] font-mono text-zinc-400 truncate">${escapeHtml(ex.target)}</span>` : ''}
+              </div>
+
+              <div class="mt-2.5 flex items-center justify-end">
+                <button onclick="copyExerciseToLog('${ex.id}')" class="text-[11px] font-mono font-semibold text-zinc-300 hover:text-white bg-unitBg border border-unitBorder hover:border-zinc-500 px-2.5 py-1 rounded-lg transition">
+                  In Log übernehmen →
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function toggleExercise(id) {
+      const ex = state.exercises.find(item => item.id === id);
+      if (!ex) return;
+      ex.done = !ex.done;
+      saveExercises();
+      renderMain();
+    }
+
+    function deleteExercise(id) {
+      state.exercises = state.exercises.filter(item => item.id !== id);
+      saveExercises();
+      renderMain();
+      showToast('Übung gelöscht');
+    }
+
+    function copyExerciseToLog(id) {
+      const ex = state.exercises.find(item => item.id === id);
+      if (!ex) return;
+      openAddModal(ex.sport);
+      state.modalFocus = ex.focus || 'ausdauer';
+      renderModalControls();
+      if (ex.sport === 'kraft') {
+        const exInp = document.getElementById('inpExercise');
+        if (exInp) exInp.value = ex.title;
+      }
+      const noteEl = document.getElementById('noteInput');
+      if (noteEl) {
+        noteEl.value = ex.sport === 'kraft'
+          ? (ex.target || '')
+          : `${ex.title}${ex.target ? ' · ' + ex.target : ''}`;
+      }
+      showToast('In Log übernommen');
+    }
+
+    function openExerciseModal() {
+      state.exModalFocus = 'technik';
+      document.getElementById('exNameInput').value = '';
+      document.getElementById('exTargetInput').value = '';
+      document.getElementById('exFormError').classList.add('hidden');
+      renderExFocusSelector();
+      document.getElementById('exerciseModalOverlay').classList.remove('hidden');
+    }
+
+    function closeExerciseModal() {
+      document.getElementById('exerciseModalOverlay').classList.add('hidden');
+    }
+
+    function renderExFocusSelector() {
+      const container = document.getElementById('exFocusSelector');
+      container.innerHTML = Object.values(FOCUS_META).map(f => {
+        const active = state.exModalFocus === f.id;
+        return `
+          <button type="button" onclick="state.exModalFocus='${f.id}'; renderExFocusSelector();" class="px-2 py-2.5 rounded-xl border text-[11px] font-semibold transition ${active ? `${f.bgClass} ${f.textClass} ${f.borderClass}` : 'bg-unitBg text-zinc-400 border-unitBorder hover:text-white'}">
+            ${f.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function handleSaveExercise(e) {
+      e.preventDefault();
+      const title = document.getElementById('exNameInput').value.trim();
+      const target = document.getElementById('exTargetInput').value.trim();
+      const errEl = document.getElementById('exFormError');
+
+      if (!title) {
+        errEl.textContent = 'Bitte gib einen Namen für die Übung ein.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      state.exercises.unshift({
+        id: 'ex-' + Date.now(),
+        sport: state.currentSport || 'joggen',
+        title,
+        focus: state.exModalFocus,
+        target,
+        done: false
+      });
+      saveExercises();
+      closeExerciseModal();
+      renderMain();
+      showToast('Übung hinzugefügt');
+    }
+
+    document.getElementById('exerciseModalOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'exerciseModalOverlay') {
+        closeExerciseModal();
+      }
+    });
+
+    // Einzelne Unit-Card (verwendet im Ordner & im Dashboard)
+    function buildSessionCardHtml(session, compact = false) {
+      const focus = FOCUS_META[session.focus] || FOCUS_META.ausdauer;
+      const sport = SPORTS[session.sport];
+      let metricsHtml = '';
+
+      if (session.sport === 'joggen' || session.sport === 'radfahren') {
+        const pace = calculatePace(session.distanceKm, session.durationMin, session.durationSec);
+        metricsHtml = `
+          <div class="grid grid-cols-3 gap-2 mt-3">
+            <div class="bg-unitBg/70 rounded-xl p-2 border border-unitBorder/60">
+              <div class="text-[9px] font-mono uppercase text-zinc-500">Distanz</div>
+              <div class="font-mono font-bold text-sm text-white tabular-nums mt-0.5">${Number(session.distanceKm).toFixed(1)}<span class="text-[10px] text-zinc-400 ml-0.5">km</span></div>
+            </div>
+            <div class="bg-unitBg/70 rounded-xl p-2 border border-unitBorder/60">
+              <div class="text-[9px] font-mono uppercase text-zinc-500">Zeit</div>
+              <div class="font-mono font-bold text-sm text-white tabular-nums mt-0.5">${formatDuration(session.durationMin, session.durationSec)}<span class="text-[10px] text-zinc-400 ml-0.5">m</span></div>
+            </div>
+            <div class="bg-unitBg/70 rounded-xl p-2 border border-unitBorder/60">
+              <div class="text-[9px] font-mono uppercase text-zinc-500">Pace</div>
+              <div class="font-mono font-bold text-sm ${focus.textClass} tabular-nums mt-0.5">${pace.replace(' /km', '')}<span class="text-[10px] text-zinc-400 ml-0.5">/km</span></div>
+            </div>
+          </div>
+        `;
+      } else if (session.sport === 'schwimmen') {
+        metricsHtml = `
+          <div class="grid grid-cols-3 gap-2 mt-3">
+            <div class="bg-unitBg/70 rounded-xl p-2 border border-unitBorder/60">
+              <div class="text-[9px] font-mono uppercase text-zinc-500">Distanz</div>
+              <div class="font-mono font-bold text-sm text-white tabular-nums mt-0.5">${session.distanceM}<span class="text-[10px] text-zinc-400 ml-0.5">m</span></div>
+            </div>
+            <div class="bg-unitBg/70 rounded-xl p-2 border border-unitBorder/60">
+              <div class="text-[9px] font-mono uppercase text-zinc-500">Zeit</div>
+              <div class="font-mono font-bold text-sm text-white tabular-nums mt-0.5">${formatDuration(session.durationMin, session.durationSec)}<span class="text-[10px] text-zinc-400 ml-0.5">m</span></div>
+            </div>
+            <div class="bg-unitBg/70 rounded-xl p-2 border border-unitBorder/60">
+              <div class="text-[9px] font-mono uppercase text-zinc-500">Stil</div>
+              <div class="font-mono font-bold text-sm text-white mt-0.5 truncate">${escapeHtml(session.style || 'Kraul')}</div>
+            </div>
+          </div>
+        `;
+      } else if (session.sport === 'kraft') {
+        const hasWeight = Number(session.weightKg) > 0;
+        const mainVal = hasWeight ? `${session.weightKg}<span class="text-[10px] text-zinc-400 ml-0.5">kg</span>` : `${session.timeSec || 0}<span class="text-[10px] text-zinc-400 ml-0.5">sek</span>`;
+        const mainLabel = hasWeight ? 'Gewicht' : 'Zeit';
+        metricsHtml = `
+          <div class="mt-2.5 flex items-baseline justify-between">
+            <h4 class="text-sm font-bold text-white">${escapeHtml(session.exercise)}</h4>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-2">
+            <div class="bg-unitBg/70 rounded-xl p-2 border border-unitBorder/60">
+              <div class="text-[9px] font-mono uppercase text-zinc-500">Sätze</div>
+              <div class="font-mono font-bold text-sm text-white tabular-nums mt-0.5">${session.sets}×</div>
+            </div>
+            <div class="bg-unitBg/70 rounded-xl p-2 border border-unitBorder/60">
+              <div class="text-[9px] font-mono uppercase text-zinc-500">Wdh.</div>
+              <div class="font-mono font-bold text-sm text-white tabular-nums mt-0.5">${session.reps}</div>
+            </div>
+            <div class="bg-unitBg/70 rounded-xl p-2 border border-unitBorder/60">
+              <div class="text-[9px] font-mono uppercase text-zinc-500">${mainLabel}</div>
+              <div class="font-mono font-bold text-sm text-white tabular-nums mt-0.5">${mainVal}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <article class="relative rounded-2xl bg-unitCard border border-unitBorder overflow-hidden p-3.5 pl-4">
+          <!-- Farbige Fokus-Seitenlinie -->
+          <div class="absolute left-0 top-0 bottom-0 w-1" style="background-color: ${focus.color};"></div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              ${compact ? `<span class="text-xs font-bold text-white">${sport.name}</span><span class="text-zinc-600">·</span>` : ''}
+              <span class="text-[11px] font-mono text-zinc-400 tabular-nums">${formatShortDate(session.date)}</span>
+              <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md border ${focus.bgClass} ${focus.textClass} ${focus.borderClass}">
+                ${focus.label}
+              </span>
+            </div>
+
+            ${!compact ? `
+              <button onclick="deleteSession('${session.id}')" aria-label="Löschen" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  <path d="M10 11v6"></path>
+                  <path d="M14 11v6"></path>
+                </svg>
+              </button>
+            ` : ''}
+          </div>
+
+          ${metricsHtml}
+
+          ${session.note && !compact ? `
+            <p class="mt-3 text-xs text-zinc-300 leading-relaxed bg-unitBg/40 border border-unitBorder/50 rounded-xl px-3 py-2">
+              „${escapeHtml(session.note)}“
+            </p>
+          ` : ''}
+        </article>
+      `;
+    }
+
+    // =========================================================================
+    // 7. SCREEN 3: STATISTIK (FOKUS-VERTEILUNG)
+    // =========================================================================
+    function buildStatsHtml() {
+      const total = state.sessions.length;
+      const counts = {
+        schnelligkeit: state.sessions.filter(s => s.focus === 'schnelligkeit').length,
+        technik: state.sessions.filter(s => s.focus === 'technik').length,
+        ausdauer: state.sessions.filter(s => s.focus === 'ausdauer').length,
+      };
+
+      const focusBars = Object.values(FOCUS_META).map(meta => {
+        const count = counts[meta.id] || 0;
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold ${meta.textClass}">${meta.label}</span>
+              <span class="font-mono text-zinc-300 tabular-nums">${count} <span class="text-zinc-500">(${pct}%)</span></span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-unitBg border border-unitBorder/60 overflow-hidden">
+              <div class="h-full rounded-full ${meta.barClass} transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const sportRows = Object.values(SPORTS).map(sport => {
+        const count = state.sessions.filter(s => s.sport === sport.id).length;
+        return `
+          <div class="flex items-center justify-between py-2.5 border-b border-unitBorder/60 last:border-b-0">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-unitBg border border-unitBorder flex items-center justify-center text-zinc-300">
+                ${sport.icon}
+              </div>
+              <span class="text-sm font-medium text-white">${sport.name}</span>
+            </div>
+            <span class="font-mono font-bold text-sm text-white tabular-nums">${count}</span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-5 fade-in">
+          <!-- KPI Karte -->
+          <div class="p-5 rounded-2xl bg-unitCard border border-unitBorder flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Gesamt-Sessions</p>
+              <p class="font-mono font-extrabold text-4xl text-white tabular-nums mt-1">${total}</p>
+            </div>
+            <div class="text-right">
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-unitBg border border-unitBorder text-[11px] font-mono text-zinc-400">
+                Alle Ordner
+              </span>
+            </div>
+          </div>
+
+          <!-- Fokus-Verteilung -->
+          <section class="p-5 rounded-2xl bg-unitCard border border-unitBorder space-y-4">
+            <h2 class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Fokus-Verteilung</h2>
+            ${focusBars}
+          </section>
+
+          <!-- Sessions pro Sportart -->
+          <section class="p-5 rounded-2xl bg-unitCard border border-unitBorder">
+            <h2 class="text-[11px] font-mono uppercase tracking-widest text-zinc-400 mb-2">Nach Sportart</h2>
+            ${sportRows}
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. MODAL: NEUER EINTRAG (DYNAMISCHES FORMULAR)
+    // =========================================================================
+    function openAddModal(sportId = 'joggen') {
+      state.modalSport = SPORTS[sportId] ? sportId : 'joggen';
+      state.modalFocus = 'ausdauer';
+      document.getElementById('noteInput').value = '';
+      hideFormError();
+      renderModalControls();
+      renderDynamicFields();
+      document.getElementById('addModalOverlay').classList.remove('hidden');
+    }
+
+    function closeAddModal() {
+      document.getElementById('addModalOverlay').classList.add('hidden');
+    }
+
+    function selectModalSport(sportId) {
+      state.modalSport = sportId;
+      hideFormError();
+      renderModalControls();
+      renderDynamicFields();
+    }
+
+    function selectModalFocus(focusId) {
+      state.modalFocus = focusId;
+      renderModalControls();
+    }
+
+    function renderModalControls() {
+      const sportContainer = document.getElementById('sportSelector');
+      sportContainer.innerHTML = Object.values(SPORTS).map(s => {
+        const active = state.modalSport === s.id;
+        return `
+          <button type="button" onclick="selectModalSport('${s.id}')" class="px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition ${active ? 'bg-white text-unitBg border-white' : 'bg-unitBg text-zinc-400 border-unitBorder hover:text-white'}">
+            <span class="shrink-0">${s.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      const focusContainer = document.getElementById('focusSelector');
+      focusContainer.innerHTML = Object.values(FOCUS_META).map(f => {
+        const active = state.modalFocus === f.id;
+        return `
+          <button type="button" onclick="selectModalFocus('${f.id}')" class="px-2 py-2.5 rounded-xl border text-[11px] font-semibold transition ${active ? `${f.bgClass} ${f.textClass} ${f.borderClass}` : 'bg-unitBg text-zinc-400 border-unitBorder hover:text-white'}">
+            ${f.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderDynamicFields() {
+      const container = document.getElementById('dynamicFields');
+      const s = state.modalSport;
+
+      if (s === 'joggen' || s === 'radfahren') {
+        container.innerHTML = `
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-1">
+              <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Distanz (km)</label>
+              <input id="inpDistanceKm" type="number" step="0.1" min="0.1" placeholder="5.0" oninput="updateLivePace()" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Minuten</label>
+              <input id="inpMin" type="number" min="0" placeholder="28" oninput="updateLivePace()" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Sekunden</label>
+              <input id="inpSec" type="number" min="0" max="59" placeholder="30" oninput="updateLivePace()" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-unitBorder/60">
+            <span class="text-[11px] font-mono text-zinc-400">Berechnete Pace</span>
+            <span id="livePaceValue" class="font-mono font-bold text-sm text-white tabular-nums">—</span>
+          </div>
+        `;
+      } else if (s === 'schwimmen') {
+        container.innerHTML = `
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Distanz (m)</label>
+              <input id="inpDistanceM" type="number" step="25" min="25" placeholder="500" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Minuten</label>
+              <input id="inpMin" type="number" min="0" placeholder="15" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Sekunden</label>
+              <input id="inpSec" type="number" min="0" max="59" placeholder="00" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Schwimmstil</label>
+            <select id="inpStyle" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-zinc-400">
+              <option value="Kraul">Kraul</option>
+              <option value="Brust">Brust</option>
+              <option value="Rücken">Rücken</option>
+              <option value="Lagen">Lagen</option>
+            </select>
+          </div>
+        `;
+      } else if (s === 'kraft') {
+        container.innerHTML = `
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Übungsname</label>
+            <input id="inpExercise" type="text" placeholder="z.B. Bankdrücken, Kniebeugen, Planks" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-400" />
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Sätze</label>
+              <input id="inpSets" type="number" min="1" placeholder="3" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Wdh.</label>
+              <input id="inpReps" type="number" min="1" placeholder="10" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Gewicht (kg)</label>
+              <input id="inpWeight" type="number" step="0.5" min="0" placeholder="40" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Oder Zeit in Sekunden (z.B. Planks)</label>
+            <input id="inpTimeSec" type="number" min="0" placeholder="60" class="w-full bg-unitCard border border-unitBorder rounded-xl px-3 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-zinc-400" />
+          </div>
+        `;
+      }
+    }
+
+    function updateLivePace() {
+      const dist = document.getElementById('inpDistanceKm')?.value;
+      const min = document.getElementById('inpMin')?.value;
+      const sec = document.getElementById('inpSec')?.value;
+      const el = document.getElementById('livePaceValue');
+      if (el) {
+        el.textContent = calculatePace(dist, min, sec);
+      }
+    }
+
+    function showFormError(msg) {
+      const el = document.getElementById('formError');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function hideFormError() {
+      const el = document.getElementById('formError');
+      el.classList.add('hidden');
+    }
+
+    function handleSaveSession(e) {
+      e.preventDefault();
+      hideFormError();
+
+      const sport = state.modalSport;
+      const focus = state.modalFocus;
+      const note = document.getElementById('noteInput').value.trim();
+
+      const newSession = {
+        id: 'sess-' + Date.now(),
+        sport,
+        focus,
+        date: new Date().toISOString(),
+        note
+      };
+
+      if (sport === 'joggen' || sport === 'radfahren') {
+        const dist = parseFloat(document.getElementById('inpDistanceKm').value);
+        const min = parseInt(document.getElementById('inpMin').value || '0', 10);
+        const sec = parseInt(document.getElementById('inpSec').value || '0', 10);
+        if (!dist || dist <= 0) return showFormError('Bitte gib eine gültige Distanz in km ein.');
+        if (min === 0 && sec === 0) return showFormError('Bitte gib eine Trainingszeit an.');
+        newSession.distanceKm = dist;
+        newSession.durationMin = min;
+        newSession.durationSec = Math.min(59, Math.max(0, sec));
+      } else if (sport === 'schwimmen') {
+        const distM = parseInt(document.getElementById('inpDistanceM').value, 10);
+        const min = parseInt(document.getElementById('inpMin').value || '0', 10);
+        const sec = parseInt(document.getElementById('inpSec').value || '0', 10);
+        const style = document.getElementById('inpStyle').value;
+        if (!distM || distM <= 0) return showFormError('Bitte gib eine gültige Distanz in Metern ein.');
+        if (min === 0 && sec === 0) return showFormError('Bitte gib eine Trainingszeit an.');
+        newSession.distanceM = distM;
+        newSession.durationMin = min;
+        newSession.durationSec = Math.min(59, Math.max(0, sec));
+        newSession.style = style;
+      } else if (sport === 'kraft') {
+        const exercise = document.getElementById('inpExercise').value.trim();
+        const sets = parseInt(document.getElementById('inpSets').value || '1', 10);
+        const reps = parseInt(document.getElementById('inpReps').value || '1', 10);
+        const weightKg = parseFloat(document.getElementById('inpWeight').value || '0');
+        const timeSec = parseInt(document.getElementById('inpTimeSec').value || '0', 10);
+        if (!exercise) return showFormError('Bitte gib einen Übungsnamen ein.');
+        newSession.exercise = exercise;
+        newSession.sets = sets;
+        newSession.reps = reps;
+        newSession.weightKg = weightKg;
+        newSession.timeSec = timeSec;
+      }
+
+      state.sessions.unshift(newSession);
+      saveSessions();
+      closeAddModal();
+
+      // Direkt in den passenden Ordner wechseln, damit man den Eintrag sofort sieht
+      navigate('folder', sport);
+      showToast('Session gespeichert');
+    }
+
+    // Klick auf den abgedunkelten Modal-Hintergrund schließt das Modal
+    document.getElementById('addModalOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'addModalOverlay') {
+        closeAddModal();
+      }
+    });
+
+    // =========================================================================
+    // 9. IMPORT-LOGIK (GPX / TCX / CSV)
+    // =========================================================================
+    function openImportModal(defaultSport = 'joggen') {
+      resetImportModal();
+      document.getElementById('impSport').value = SPORTS[defaultSport] ? defaultSport : 'joggen';
+      state.importFocus = 'ausdauer';
+      renderImportFocusSelector();
+      document.getElementById('importModalOverlay').classList.remove('hidden');
+    }
+
+    function closeImportModal() {
+      document.getElementById('importModalOverlay').classList.add('hidden');
+    }
+
+    function resetImportModal() {
+      document.getElementById('watchFileInput').value = '';
+      document.getElementById('importDropZone').classList.remove('hidden');
+      document.getElementById('importConfirmForm').classList.add('hidden');
+      const errEl = document.getElementById('importError');
+      errEl.classList.add('hidden');
+      errEl.textContent = '';
+    }
+
+    function showImportError(msg) {
+      const errEl = document.getElementById('importError');
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+
+    function renderImportFocusSelector() {
+      const container = document.getElementById('importFocusSelector');
+      container.innerHTML = Object.values(FOCUS_META).map(f => {
+        const active = state.importFocus === f.id;
+        return `
+          <button type="button" onclick="state.importFocus='${f.id}'; renderImportFocusSelector();" class="px-2 py-2.5 rounded-xl border text-[11px] font-semibold transition ${active ? `${f.bgClass} ${f.textClass} ${f.borderClass}` : 'bg-unitBg text-zinc-400 border-unitBorder hover:text-white'}">
+            ${f.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateImportPacePreview() {
+      const sport = document.getElementById('impSport').value;
+      const dist = parseFloat(document.getElementById('impDistance').value || '0');
+      const min = parseInt(document.getElementById('impMin').value || '0', 10);
+      const sec = parseInt(document.getElementById('impSec').value || '0', 10);
+      const labelEl = document.getElementById('impDistLabel');
+      const paceEl = document.getElementById('impPacePreview');
+
+      if (sport === 'schwimmen') {
+        labelEl.textContent = 'Distanz (m)';
+        paceEl.textContent = dist > 0 ? calculatePace(dist / 1000, min, sec) : '—';
+      } else {
+        labelEl.textContent = 'Distanz (km)';
+        paceEl.textContent = calculatePace(dist, min, sec);
+      }
+    }
+
+    document.getElementById('impSport').addEventListener('change', updateImportPacePreview);
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function mapSportKeyword(text) {
+      const t = (text || '').toLowerCase();
+      if (t.includes('swim') || t.includes('schwimm')) return 'schwimmen';
+      if (t.includes('bike') || t.includes('cycl') || t.includes('rad')) return 'radfahren';
+      if (t.includes('strength') || t.includes('kraft') || t.includes('gym') || t.includes('weight')) return 'kraft';
+      return 'joggen';
+    }
+
+    function parseGPX(xmlText) {
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(xmlText, 'application/xml');
+      const trkpts = Array.from(xml.getElementsByTagName('trkpt'));
+      if (trkpts.length < 2) {
+        throw new Error('Keine gültigen Trackpunkte (<trkpt>) in der GPX-Datei gefunden.');
+      }
+      let totalKm = 0;
+      let startTime = null;
+      let endTime = null;
+
+      for (let i = 0; i < trkpts.length; i++) {
+        const pt = trkpts[i];
+        const lat = parseFloat(pt.getAttribute('lat'));
+        const lon = parseFloat(pt.getAttribute('lon'));
+        if (i > 0) {
+          const prev = trkpts[i - 1];
+          const pLat = parseFloat(prev.getAttribute('lat'));
+          const pLon = parseFloat(prev.getAttribute('lon'));
+          if (!isNaN(lat) && !isNaN(lon) && !isNaN(pLat) && !isNaN(pLon)) {
+            totalKm += haversineKm(pLat, pLon, lat, lon);
+          }
+        }
+        const timeEl = pt.getElementsByTagName('time')[0];
+        if (timeEl && timeEl.textContent) {
+          const ts = new Date(timeEl.textContent.trim()).getTime();
+          if (!isNaN(ts)) {
+            if (startTime === null) startTime = ts;
+            endTime = ts;
+          }
+        }
+      }
+
+      const typeEl = xml.getElementsByTagName('type')[0];
+      const sport = mapSportKeyword(typeEl ? typeEl.textContent : 'running');
+      const totalSec = (startTime && endTime && endTime > startTime)
+        ? Math.round((endTime - startTime) / 1000)
+        : 0;
+      const dateIso = startTime ? new Date(startTime).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+
+      return {
+        source: 'GPX',
+        sport,
+        date: dateIso,
+        distance: sport === 'schwimmen' ? Math.round(totalKm * 1000) : Number(totalKm.toFixed(2)),
+        durationMin: Math.floor(totalSec / 60),
+        durationSec: totalSec % 60
+      };
+    }
+
+    function parseTCX(xmlText) {
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(xmlText, 'application/xml');
+      const activity = xml.getElementsByTagName('Activity')[0];
+      const sport = mapSportKeyword(activity ? activity.getAttribute('Sport') : 'running');
+
+      let totalSec = 0;
+      Array.from(xml.getElementsByTagName('TotalTimeSeconds')).forEach(el => {
+        totalSec += parseFloat(el.textContent || '0');
+      });
+
+      let totalMeters = 0;
+      Array.from(xml.getElementsByTagName('DistanceMeters')).forEach(el => {
+        // Nur Lap-Summen oder größte Distanz vermeiden -> einfache Heuristik: falls Trackpoints existieren, letzten Wert prüfen
+        const val = parseFloat(el.textContent || '0');
+        if (el.parentNode && el.parentNode.nodeName === 'Lap') {
+          totalMeters += val;
+        }
+      });
+      if (totalMeters === 0) {
+        const allDist = Array.from(xml.getElementsByTagName('DistanceMeters')).map(e => parseFloat(e.textContent || '0'));
+        if (allDist.length) totalMeters = Math.max(...allDist);
+      }
+
+      const idEl = xml.getElementsByTagName('Id')[0];
+      const dateIso = (idEl && idEl.textContent && !isNaN(new Date(idEl.textContent).getTime()))
+        ? new Date(idEl.textContent.trim()).toISOString().slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+
+      const secRounded = Math.round(totalSec);
+      const distKm = totalMeters / 1000;
+
+      return {
+        source: 'TCX',
+        sport,
+        date: dateIso,
+        distance: sport === 'schwimmen' ? Math.round(totalMeters) : Number(distKm.toFixed(2)),
+        durationMin: Math.floor(secRounded / 60),
+        durationSec: secRounded % 60
+      };
+    }
+
+    function parseCSV(csvText) {
+      const lines = csvText.trim().split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) {
+        throw new Error('Die CSV-Datei enthält nicht genügend Zeilen.');
+      }
+      const sep = lines[0].includes(';') ? ';' : ',';
+      const headers = lines[0].split(sep).map(h => h.replace(/"/g, '').trim().toLowerCase());
+      const values = lines[1].split(sep).map(v => v.replace(/"/g, '').trim());
+
+      const findVal = (keywords) => {
+        const idx = headers.findIndex(h => keywords.some(k => h.includes(k)));
+        return idx >= 0 ? values[idx] : '';
+      };
+
+      const rawSport = findVal(['sport', 'type', 'art', 'aktivität', 'activity']);
+      const rawDist = findVal(['dist', 'km', 'strecke', 'meter']).replace(',', '.');
+      const rawTime = findVal(['time', 'zeit', 'dauer', 'duration']);
+      const rawDate = findVal(['date', 'datum']);
+
+      const sport = mapSportKeyword(rawSport);
+      const distNum = parseFloat(rawDist) || 0;
+
+      let totalSec = 0;
+      if (rawTime.includes(':')) {
+        const parts = rawTime.split(':').map(Number);
+        if (parts.length === 3) totalSec = parts[0] * 3600 + parts[1] * 60 + parts[2];
+        else if (parts.length === 2) totalSec = parts[0] * 60 + parts[1];
+      } else {
+        totalSec = Math.round(parseFloat(rawTime.replace(',', '.')) || 0);
+      }
+
+      const dateIso = (rawDate && !isNaN(new Date(rawDate).getTime()))
+        ? new Date(rawDate).toISOString().slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+
+      return {
+        source: 'CSV',
+        sport,
+        date: dateIso,
+        distance: distNum,
+        durationMin: Math.floor(totalSec / 60),
+        durationSec: totalSec % 60
+      };
+    }
+
+    function showImportPreview(parsed) {
+      document.getElementById('importError').classList.add('hidden');
+      document.getElementById('importDropZone').classList.add('hidden');
+      document.getElementById('importConfirmForm').classList.remove('hidden');
+
+      document.getElementById('importSourceBadge').textContent = parsed.source;
+      document.getElementById('impSport').value = parsed.sport;
+      document.getElementById('impDate').value = parsed.date;
+      document.getElementById('impDistance').value = parsed.distance;
+      document.getElementById('impMin').value = parsed.durationMin;
+      document.getElementById('impSec').value = parsed.durationSec;
+      document.getElementById('impNote').value = '';
+      renderImportFocusSelector();
+      updateImportPacePreview();
+    }
+
+    function handleImportFileChange(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        try {
+          const text = String(reader.result || '');
+          let parsed;
+          if (ext === 'gpx') parsed = parseGPX(text);
+          else if (ext === 'tcx') parsed = parseTCX(text);
+          else if (ext === 'csv') parsed = parseCSV(text);
+          else throw new Error('Bitte wähle eine .gpx, .tcx oder .csv Datei aus.');
+          showImportPreview(parsed);
+        } catch (err) {
+          showImportError(err.message || 'Datei konnte nicht ausgewertet werden.');
+        }
+      };
+      reader.onerror = () => showImportError('Fehler beim Lesen der Datei.');
+      reader.readAsText(file);
+    }
+
+    function simulateDemoImport() {
+      const demoDate = new Date().toISOString().slice(0, 10);
+      showImportPreview({
+        source: 'DEMO · GPX',
+        sport: 'joggen',
+        date: demoDate,
+        distance: 6.4,
+        durationMin: 34,
+        durationSec: 12
+      });
+    }
+
+    function handleConfirmImport(e) {
+      e.preventDefault();
+      const sport = document.getElementById('impSport').value;
+      const dateStr = document.getElementById('impDate').value;
+      const dist = parseFloat(document.getElementById('impDistance').value || '0');
+      const min = parseInt(document.getElementById('impMin').value || '0', 10);
+      const sec = parseInt(document.getElementById('impSec').value || '0', 10);
+      const note = document.getElementById('impNote').value.trim();
+
+      const newSession = {
+        id: 'imp-' + Date.now(),
+        sport,
+        focus: state.importFocus,
+        date: dateStr ? new Date(dateStr + 'T12:00:00').toISOString() : new Date().toISOString(),
+        note
+      };
+
+      if (sport === 'schwimmen') {
+        newSession.distanceM = Math.round(dist);
+        newSession.durationMin = min;
+        newSession.durationSec = sec;
+        newSession.style = 'Kraul';
+      } else if (sport === 'kraft') {
+        newSession.exercise = 'Importierte Einheit';
+        newSession.sets = 1;
+        newSession.reps = 1;
+        newSession.weightKg = 0;
+        newSession.timeSec = min * 60 + sec;
+      } else {
+        newSession.distanceKm = dist;
+        newSession.durationMin = min;
+        newSession.durationSec = sec;
+      }
+
+      state.sessions.unshift(newSession);
+      saveSessions();
+      closeImportModal();
+      navigate('folder', sport);
+      showToast('Training importiert');
+    }
+
+    document.getElementById('importModalOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'importModalOverlay') {
+        closeImportModal();
+      }
+    });
+
+    // Initiales Rendering beim Laden
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+  </script>
+</body>
+</html>
